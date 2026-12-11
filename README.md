@@ -134,3 +134,48 @@ The API still serves `laya` and accepts the same payload. Without
 `DECISION_MODEL_DIR`, it uses the original QnA heuristics. The trained model
 packs the question, criteria, and state together into the encoder's 384-token
 window, truncating long inputs; its scores are not calibrated by default.
+
+### Prepare labeled data from Hugging Face
+
+```sh
+.venv/bin/python -m pip install -r requirements-dataset.txt
+.venv/bin/python prepare_dataset.py
+```
+
+This produces `dataset/train.jsonl`, `dataset/validation.jsonl`, and
+`dataset/sources.json`. By default it samples 100 training and 20 validation
+examples per source, balancing classes where possible:
+
+| Source | Used for | Dataset card license |
+| --- | --- | --- |
+| [BoolQ](https://huggingface.co/datasets/google/boolq) | `noul`: passage-grounded yes/no questions, using original labels | CC BY-SA 3.0 |
+| [SQuAD 2.0](https://huggingface.co/datasets/rajpurkar/squad_v2) | `choice`: gold spans with distractors from the same passage; annotated unanswerable examples teach abstention | CC BY-SA 4.0 |
+| [Bitext Customer Support](https://huggingface.co/datasets/bitext/Bitext-customer-support-llm-chatbot-training-dataset) | `choice`: route customer requests to broad teams using the published categories | CDLA Sharing 1.0 |
+| [GoEmotions](https://huggingface.co/datasets/google-research-datasets/go_emotions) | `score`: clean single-label examples for neutral, annoyance, and anger | Apache 2.0 |
+
+Use `--sources boolq squad bitext goemotions sst5` to also include
+[SetFit SST-5](https://huggingface.co/datasets/SetFit/sst5) five-level movie-review
+sentiment **only after reviewing its upstream terms**; the mirror does not
+list a license. The other license labels above are from the dataset cards;
+check terms and attribution before sharing generated data. The labels for
+Bitext routing and SQuAD distractors are derived rather than original annotations
+for these exact tasks, and GoEmotions is not an anger-intensity benchmark.
+
+The script pins revisions, caches the raw files in `.dataset-cache/`, and
+records provenance on each row. Once cached, rerun with `--offline`. Pass
+`--out-dir dataset-small --train-per-source 10 --validation-per-source 3` for
+a quick pilot. It uses official validation splits where available and holds
+out entire Bitext intents otherwise. No exact normalized state is reused
+across outputs or from `cases.jsonl`. This does not detect paraphrases.
+
+Train a new bundle without overwriting the demo model:
+
+```sh
+.venv/bin/python train-decisions.py --train dataset/train.jsonl \
+  --validation dataset/validation.jsonl --output model-finetuned-v2
+```
+
+Encoding hundreds of rows on CPU can take tens of minutes. More diverse,
+task-matched examples help more than simply adding rows. Keep `cases.jsonl`
+for the final regression check, and add your own labeled examples for tasks
+not covered by the public sources, such as ranking deadline urgency.

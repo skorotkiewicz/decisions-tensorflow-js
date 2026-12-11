@@ -40,3 +40,7 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 /model-finetuned/
 /.venv/
 __pycache__/
+
+# Hugging Face downloads and generated training splits
+/.dataset-cache/
+/dataset/
