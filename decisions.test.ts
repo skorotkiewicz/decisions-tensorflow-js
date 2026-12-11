@@ -102,3 +102,51 @@ test('returns a retryable error while one inference is already running', async (
   release.resolve();
   expect((await first).status).toBe(200);
 });
+
+const scoreRequest = (state: string, criteria: unknown) => send({
+  model: 'laya', state,
+  questions: { rating: { type: 'score', instructions: 'What rating fits?', criteria } },
+});
+
+test('score returns the zero-based index of an extracted rubric label', async () => {
+  const handler = createDecisionHandler({ findAnswers: async (_, state) => [span('low', state)] });
+  const response = await handler(scoreRequest('The level is low.', ['Low', 'Medium', 'High']));
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ answers: { rating: {
+    type: 'score', score: 0, probabilities: { '0': 0.9806, '1': 0.0097, '2': 0.0097 },
+    action: { act_probability: 1 },
+  } } });
+});
+
+test('score can map clear English cues to a known rubric, but abstains on mixed or unsupported evidence', async () => {
+  const handler = createDecisionHandler(noAnswers);
+  const sentiment = ['Negative', 'Neutral', 'Positive'];
+  for (const [state, criteria, score] of [
+    ['A wonderful movie.', sentiment, 2],
+    ['An awful movie.', sentiment, 0],
+    ['The ending was awful but the cast was wonderful.', sentiment, null],
+    ['The food was not good.', sentiment, null],
+    ['The report is due tomorrow.', ['No deadline', 'Distant deadline', 'Imminent deadline'], 2],
+    ['An excellent movie.', ['Wood', 'Metal'], null],
+  ] as const) {
+    const response = await handler(scoreRequest(state, criteria));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ answers: { rating: {
+      type: 'score', score, action: { act_probability: score === null ? 0 : 1 },
+    } } });
+  }
+});
+
+test('score validates the criteria array and rejects duplicate labels', async () => {
+  const handler = createDecisionHandler(noAnswers);
+  for (const [criteria, param] of [
+    [{ low: 'Low', high: 'High' }, 'questions.rating.criteria'],
+    [['Low'], 'questions.rating.criteria'],
+    [['Low', 'low'], 'questions.rating.criteria.1'],
+    [['Low', 1], 'questions.rating.criteria.1'],
+  ] as const) {
+    const response = await handler(scoreRequest('The level is low.', criteria));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: { param } });
+  }
+});

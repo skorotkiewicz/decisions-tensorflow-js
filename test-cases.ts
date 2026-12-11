@@ -16,8 +16,8 @@ function parseCase(line: string) {
   }
   if (!((type === 'choice' && typeof expected === 'string') ||
         (type === 'noul' && typeof expected === 'boolean') ||
-        (type === 'score' && typeof expected === 'number'))) {
-    throw new Error('Expected choice/string, noul/boolean, or score/number');
+        (type === 'score' && (Number.isInteger(expected) || expected === null)))) {
+    throw new Error('Expected choice/string, noul/boolean, or score/integer or null');
   }
   return { state: typeof state === 'string' ? state : JSON.stringify(state), type, instructions, criteria, expected };
 }
@@ -56,9 +56,9 @@ async function runCase(row: ReturnType<typeof parseCase>) {
   } else if (row.type === 'choice' && (typeof actual === 'string' || actual === null)) {
     value = actual;
     detail = actual === null ? 'abstained' : JSON.stringify(actual);
-  } else if (row.type === 'score' && typeof actual === 'number' && Number.isFinite(actual)) {
+  } else if (row.type === 'score' && (actual === null || (typeof actual === 'number' && Number.isInteger(actual)))) {
     value = actual;
-    detail = String(actual);
+    detail = actual === null ? 'abstained' : String(actual);
   } else {
     throw new Error(`Invalid ${row.type} answer value`);
   }

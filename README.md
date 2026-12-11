@@ -63,6 +63,11 @@ The response contains `model`, `answers` keyed by question ID, and `usage`.
 - `choice` ranks labels by matching QnA answer spans against `criteria`. It
   returns `choice: null` if there is no clear match. Use short labels that can
   appear in the passage rather than long scoring rubrics.
+- `score` takes an ordered array of 2–20 labels and returns the zero-based
+  index of the selected label (e.g. `["Negative", "Neutral", "Positive"]` →
+  `2` for positive). It uses QnA span matches first, then a small set of
+  offline English cues for common sentiment, frustration, and deadline scales.
+  When there is no clear evidence, it returns `score: null`.
 - `noul` is a score from 0 to 1 (no to yes). Simple color questions are rewritten
   as “What color …?”; simple “is/are …” questions can be checked against an
   extracted property. Unsupported questions or absent evidence return `0.5`.
@@ -89,6 +94,7 @@ bun run test:cases cases.jsonl http://127.0.0.1:8001/v1/decisions
 The tester sends one request per line and compares the answer to `expected`.
 It converts object states to JSON text because the API expects a string.
 For `noul`, scores above `0.5` mean true and scores below it mean false;
-`0.5` is an abstention and does not pass either expectation. A `score` case is
-reported as skipped if the server rejects that question type. Mismatches and
-errors are reported separately and cause a nonzero exit status.
+`0.5` is an abstention and does not pass either expectation. For `score`, the
+tester compares the returned zero-based index to `expected`; `null` is an
+abstention. `score` cases are skipped only when testing an older server that
+rejects the type. Mismatches and errors cause a nonzero exit status.

@@ -1,4 +1,5 @@
 import type { QuestionAndAnswer } from '@tensorflow-models/qna';
+import { scoreFromCues } from './score-cues.ts';
 
 type Answer = Awaited<ReturnType<QuestionAndAnswer['findAnswers']>>[number];
 
@@ -10,7 +11,8 @@ const MAX_CHOICES = 20;
 
 type ChoiceQuestion = { type: 'choice'; instructions: string; criteria: Record<string, string> };
 type NoulQuestion = { type: 'noul'; instructions: string };
-type Question = ChoiceQuestion | NoulQuestion;
+type ScoreQuestion = { type: 'score'; instructions: string; criteria: string[] };
+type Question = ChoiceQuestion | NoulQuestion | ScoreQuestion;
 type DecisionRequest = { state: string; questions: Record<string, Question> };
 
 export class DecisionError extends Error {
@@ -33,6 +35,16 @@ function readText(value: unknown, param: string, maxLength: number): string {
   return value.trim();
 }
 
+function readLabel(raw: unknown, param: string, labels: Set<string>) {
+  const label = readText(raw, param, 120);
+  const normalized = normalize(label);
+  if (!normalized || labels.has(normalized)) {
+    throw new DecisionError('Criteria labels must be distinct and contain words or numbers.', param);
+  }
+  labels.add(normalized);
+  return label;
+}
+
 export function parseDecisionRequest(value: unknown): DecisionRequest {
   if (!isRecord(value)) throw new DecisionError('Expected a JSON object.', 'body');
   if (typeof value.model !== 'string' || !value.model.trim()) {
@@ -51,25 +63,27 @@ export function parseDecisionRequest(value: unknown): DecisionRequest {
     questions: Object.fromEntries(Object.entries(questions).map(([id, raw]): [string, Question] => {
       const param = `questions.${id}`;
       if (!id.trim() || id.length > 64) throw new DecisionError('Invalid question ID.', 'questions');
-      if (!isRecord(raw) || (raw.type !== 'choice' && raw.type !== 'noul')) {
-        throw new DecisionError('Question type must be choice or noul.', `${param}.type`);
+      if (!isRecord(raw) || (raw.type !== 'choice' && raw.type !== 'noul' && raw.type !== 'score')) {
+        throw new DecisionError('Question type must be choice, noul, or score.', `${param}.type`);
       }
       const instructions = readText(raw.instructions, `${param}.instructions`, MAX_INSTRUCTIONS_LENGTH);
       if (raw.type === 'noul') return [id, { type: 'noul', instructions }];
       const criteria = raw.criteria;
+      const labels = new Set<string>();
+      if (raw.type === 'score') {
+        if (!Array.isArray(criteria) || criteria.length < 2 || criteria.length > MAX_CHOICES) {
+          throw new DecisionError(`Expected an array with 2 to ${MAX_CHOICES} ordered score labels.`, `${param}.criteria`);
+        }
+        return [id, { type: 'score', instructions, criteria: criteria.map(
+          (label, index) => readLabel(label, `${param}.criteria.${index}`, labels),
+        ) }];
+      }
       if (!isRecord(criteria) || Object.keys(criteria).length < 2 || Object.keys(criteria).length > MAX_CHOICES) {
         throw new DecisionError(`Expected an object with 2 to ${MAX_CHOICES} choice labels.`, `${param}.criteria`);
       }
-      const labels = new Set<string>();
-      const entries = Object.entries(criteria).map(([key, rawLabel]) => {
+      const entries = Object.entries(criteria).map(([key, label]) => {
         if (!key.trim() || key.length > 64) throw new DecisionError('Invalid choice ID.', `${param}.criteria`);
-        const label = readText(rawLabel, `${param}.criteria.${key}`, 120);
-        const normalized = normalize(label);
-        if (!normalized || labels.has(normalized)) {
-          throw new DecisionError('Choice labels must be distinct and contain words or numbers.', `${param}.criteria.${key}`);
-        }
-        labels.add(normalized);
-        return [key, label] as const;
+        return [key, readLabel(label, `${param}.criteria.${key}`, labels)] as const;
       });
       return [id, { type: 'choice', instructions, criteria: Object.fromEntries(entries) }];
     })),
@@ -93,8 +107,7 @@ function isNegated(state: string, answer: Answer, label: string) {
   return /(?:\bnot|\bnever|n['’]t)\s+(?:(?:a|an|the)\s+)?$/iu.test(before);
 }
 
-function choiceAnswer(state: string, spans: Answer[], criteria: Record<string, string>) {
-  const labels = Object.entries(criteria).map(([key, label]): [string, string] => [key, normalize(label)]);
+function rankLabels(state: string, spans: Answer[], labels: [string, string][]) {
   const best = spans.reduce((score, span) => Math.max(score, span.score), -Infinity);
   const evidence = new Map<string, number>();
   const normalized = new Map(labels);
@@ -112,12 +125,38 @@ function choiceAnswer(state: string, spans: Answer[], criteria: Record<string, s
   const margin = probability - ranked[1]![1];
   const supported = (evidence.get(winner) ?? 0) >= 0.15 && margin >= 0.05;
   return {
-    type: 'choice' as const,
-    choice: supported ? winner : null,
+    winner: supported ? winner : null,
     probabilities: Object.fromEntries(ranked.map(([key, p]) => [key, round(p)])),
     confidence: supported ? round(margin) : 0,
     answer_confidence: round(probability),
     action: { act_probability: supported ? 1 : 0 },
+  };
+}
+
+function choiceAnswer(state: string, spans: Answer[], criteria: Record<string, string>) {
+  const labels = Object.entries(criteria).map(([key, label]): [string, string] => [key, normalize(label)]);
+  const { winner, ...metrics } = rankLabels(state, spans, labels);
+  return { type: 'choice' as const, choice: winner, ...metrics };
+}
+
+function scoreAnswer(state: string, spans: Answer[], criteria: string[]) {
+  const labels = criteria.map((label, index): [string, string] => [String(index), normalize(label)]);
+  const { winner, ...metrics } = rankLabels(state, spans, labels);
+  if (winner !== null) return { type: 'score' as const, score: Number(winner), ...metrics };
+
+  const score = scoreFromCues(labels.map(([, label]) => label), normalize(state));
+  if (score === undefined) return { type: 'score' as const, score: null, ...metrics };
+
+  // Give rule-based signals a modest, fixed weight, not a model probability.
+  const answerConfidence = 0.65;
+  const other = (1 - answerConfidence) / (criteria.length - 1);
+  return {
+    type: 'score' as const,
+    score,
+    probabilities: Object.fromEntries(criteria.map((_, index) => [index, round(index === score ? answerConfidence : other)])),
+    confidence: round(answerConfidence - other),
+    answer_confidence: answerConfidence,
+    action: { act_probability: 1 },
   };
 }
 
@@ -198,7 +237,9 @@ export async function makeDecisions(qna: QuestionAndAnswer, request: DecisionReq
     }
     answers.push([id, question.type === 'choice'
       ? choiceAnswer(request.state, spans, question.criteria)
-      : noulAnswer(request.state, spans, probe!)] as const);
+      : question.type === 'score'
+        ? scoreAnswer(request.state, spans, question.criteria)
+        : noulAnswer(request.state, spans, probe!)] as const);
   }
   const estimate = JSON.stringify({ state: request.state, questions: request.questions })
     .match(/[\p{L}\p{M}\p{N}]+|[^\s]/gu)?.length ?? 0;
