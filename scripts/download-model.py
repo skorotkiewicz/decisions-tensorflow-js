@@ -16,7 +16,7 @@ from urllib.request import Request, urlopen
 # The legacy TF Hub route redirects to this Kaggle model variation.
 KAGGLE = 'https://www.kaggle.com/api/v1/models/tensorflow/mobilebert/tfJs/mobilebert/1/download'
 TFHUB = 'https://tfhub.dev/tensorflow/tfjs-model/mobilebert/1'
-DEFAULT_OUTPUT = Path(__file__).resolve().parent / 'model'
+DEFAULT_OUTPUT = Path(__file__).resolve().parents[1] / 'model'
 
 
 class UnexpectedPage(ValueError):
@@ -149,7 +149,7 @@ def download(base, name, output, attempts, timeout, validate=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=DEFAULT_OUTPUT,
-                        help='destination directory (default: model/ beside this script)')
+                        help='destination directory (default: model/ at the repository root)')
     parser.add_argument('--base-url',
                         help='use a specific HTTP(S) mirror instead of Kaggle with TF Hub fallback')
     parser.add_argument('--attempts', type=int, default=5, help='attempts per file (default: 5)')

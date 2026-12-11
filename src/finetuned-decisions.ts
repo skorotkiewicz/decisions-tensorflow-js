@@ -46,7 +46,7 @@ export function answerFromLogits(question: Question, logits: [string, number][],
 
 export async function loadFinetunedDecisionModel(directory: string, backend: Backend) {
   const headFile = Bun.file(resolve(directory, 'decision-head.json'));
-  if (!(await headFile.exists())) throw new Error(`Missing ${headFile.name}. Run train-decisions.py first.`);
+  if (!(await headFile.exists())) throw new Error(`Missing ${headFile.name}. Run scripts/train-decisions.py first.`);
   const head = await headFile.json();
   if (!isHead(head)) throw new Error(`Invalid trained decision head: ${headFile.name}`);
   const encoder = await loadDecisionEncoder(directory, backend);

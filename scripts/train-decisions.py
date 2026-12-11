@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def read_jsonl(path):
@@ -37,7 +37,7 @@ def state_keys(rows):
 
 def encode(rows, base, np):
     result = subprocess.run(
-        ['bun', 'run', '--no-install', str(ROOT / 'extract-decision-features.ts'), str(base)],
+        ['bun', 'run', '--no-install', str(ROOT / 'scripts' / 'extract-decision-features.ts'), str(base)],
         input=''.join(json.dumps(row, ensure_ascii=False) + '\n' for row in rows),
         text=True, stdout=subprocess.PIPE, check=True, cwd=ROOT,
     )
@@ -133,7 +133,7 @@ def main():
     try:
         import numpy as np
     except ImportError:
-        parser.error('NumPy is required: python -m pip install -r requirements-training.txt')
+        parser.error('NumPy is required: python -m pip install -r requirements/training.txt')
 
     training = read_jsonl(args.train)
     validation = read_jsonl(args.validation) if args.validation else []

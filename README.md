@@ -1,10 +1,20 @@
 # TensorFlow.js QnA
 
+- `src/`: Bun API server, demo, and decision engines
+- `scripts/`: model downloads, data preparation, training, and API tester
+- `tests/`: TypeScript and Python unit tests
+- `data/`: checked-in training examples and regression cases
+- `requirements/`: Python dependencies for training and data preparation
+- `artifacts/`: copyable model archive and checksum (Git LFS)
+
+Downloaded `model/`, trained `model-finetuned/`, and generated `dataset/`
+remain at the repository root.
+
 Download the MobileBERT model used by `@tensorflow-models/qna` with Python 3
 (no extra Python packages required):
 
 ```sh
-python3 download-model.py
+python3 scripts/download-model.py
 ```
 
 The downloader uses the official Kaggle model-file API directly, with the old
@@ -23,16 +33,16 @@ If an older checkout gives a TF Hub `404`, pull the updated script or bypass the
 redirect in that checkout:
 
 ```sh
-python3 download-model.py --base-url https://www.kaggle.com/api/v1/models/tensorflow/mobilebert/tfJs/mobilebert/1/download
+python3 scripts/download-model.py --base-url https://www.kaggle.com/api/v1/models/tensorflow/mobilebert/tfJs/mobilebert/1/download
 ```
 
-```sh
-tar -czf model-mobilebert.tar.gz model/
-sha256sum model-mobilebert.tar.gz > model-mobilebert.tar.gz.sha256
-```
+If the download is unavailable, fetch the tracked archive with `git lfs pull`
+or copy the archive and checksum into `artifacts/` from a working checkout.
+Verify and extract them from the repository root:
 
 ```sh
-sha256sum -c model-mobilebert.tar.gz.sha256 && tar -xzf model-mobilebert.tar.gz
+(cd artifacts && sha256sum -c model-mobilebert.tar.gz.sha256) &&
+  tar -xzf artifacts/model-mobilebert.tar.gz
 ```
 
 ## Run offline with Bun
@@ -41,7 +51,7 @@ After installing dependencies (`bun install`) and downloading the model once,
 run the TypeScript demo:
 
 ```sh
-bun run index.ts
+bun run demo
 ```
 
 No local HTTP server or internet connection is needed at runtime. The demo reads
@@ -98,14 +108,14 @@ Requests accept up to eight questions and a 4,000-character `state`. The server
 handles one inference at a time; a request arriving while it is busy gets a
 retryable `429`.
 
-### Test the API with `cases.jsonl`
+### Test the API with `data/cases.jsonl`
 
 With the server running, use a second terminal:
 
 ```sh
 bun run test:cases
 # Optional overrides:
-bun run test:cases cases.jsonl http://127.0.0.1:8001/v1/decisions
+bun run test:cases data/cases.jsonl http://127.0.0.1:8001/v1/decisions
 ```
 
 The tester sends one request per line and compares the answer to `expected`.
@@ -124,15 +134,15 @@ serving can both run offline once the dependencies and base model are present.
 
 ```sh
 python3 -m venv .venv   # if you don't already have one
-.venv/bin/python -m pip install -r requirements-training.txt
-.venv/bin/python train-decisions.py --train training-demo.jsonl
+.venv/bin/python -m pip install -r requirements/training.txt
+.venv/bin/python scripts/train-decisions.py --train data/training-demo.jsonl
 ```
 
-`training-demo.jsonl` is a small example dataset for exercising the pipeline,
+`data/training-demo.jsonl` is a small example dataset for exercising the pipeline,
 not a production training set. For real training, supply a separate JSONL file
-in the same format as `cases.jsonl`: `state`, `type`, `instructions`, `criteria`
+in the same format as `data/cases.jsonl`: `state`, `type`, `instructions`, `criteria`
 where needed, and `expected` (a choice key, a zero-based score index, a boolean,
-or `null` to teach abstention). Keep `cases.jsonl` out of the training data.
+or `null` to teach abstention). Keep `data/cases.jsonl` out of the training data.
 Use `--validation path/to/validation.jsonl` to report held-out accuracy and
 coverage; keep repeated states in the same split. `--min-margin` controls when
 the head abstains. The trainer won't overwrite an existing export; use
@@ -155,8 +165,8 @@ window, truncating long inputs; its scores are not calibrated by default.
 ### Prepare labeled data from Hugging Face
 
 ```sh
-.venv/bin/python -m pip install -r requirements-dataset.txt
-.venv/bin/python prepare_dataset.py
+.venv/bin/python -m pip install -r requirements/dataset.txt
+.venv/bin/python scripts/prepare_dataset.py
 ```
 
 This produces `dataset/train.jsonl`, `dataset/validation.jsonl`, and
@@ -183,16 +193,23 @@ records provenance on each row. Once cached, rerun with `--offline`. Pass
 `--out-dir dataset-small --train-per-source 10 --validation-per-source 3` for
 a quick pilot. It uses official validation splits where available and holds
 out entire Bitext intents otherwise. No exact normalized state is reused
-across outputs or from `cases.jsonl`. This does not detect paraphrases.
+across outputs or from `data/cases.jsonl`. This does not detect paraphrases.
 
 Train a new bundle without overwriting the demo model:
 
 ```sh
-.venv/bin/python train-decisions.py --train dataset/train.jsonl \
+.venv/bin/python scripts/train-decisions.py --train dataset/train.jsonl \
   --validation dataset/validation.jsonl --output model-finetuned-v2
 ```
 
 Encoding hundreds of rows on CPU can take tens of minutes. More diverse,
-task-matched examples help more than simply adding rows. Keep `cases.jsonl`
+task-matched examples help more than simply adding rows. Keep `data/cases.jsonl`
 for the final regression check, and add your own labeled examples for tasks
 not covered by the public sources, such as ranking deadline urgency.
+
+## Unit tests
+
+```sh
+bun test
+.venv/bin/python -m unittest discover -s tests
+```

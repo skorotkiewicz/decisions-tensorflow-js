@@ -1,6 +1,6 @@
 import { createInterface } from 'node:readline';
-import { loadDecisionEncoder } from './decision-encoder.ts';
-import { MODEL_ID, parseDecisionRequest } from './decisions.ts';
+import { loadDecisionEncoder } from '../src/decision-encoder.ts';
+import { MODEL_ID, parseDecisionRequest } from '../src/decisions.ts';
 
 // Internal bridge: the trainer and the server use the very same tokenizer and encoder.
 const directory = Bun.argv[2];

@@ -19,7 +19,7 @@ import unicodedata
 from urllib.parse import quote
 from urllib.request import urlopen
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 
 
 @dataclass(frozen=True)
@@ -318,7 +318,7 @@ def main():
     parser.add_argument('--validation-per-source', type=int, default=20)
     parser.add_argument('--max-state-chars', type=int, default=1000, help='skip longer passages instead of cutting evidence')
     parser.add_argument('--seed', type=int, default=42)
-    parser.add_argument('--exclude', type=Path, default=ROOT / 'cases.jsonl', help='JSONL holdout whose states must not appear in output')
+    parser.add_argument('--exclude', type=Path, default=ROOT / 'data' / 'cases.jsonl', help='JSONL holdout whose states must not appear in output')
     parser.add_argument('--offline', action='store_true', help='read pinned files from the local cache only')
     parser.add_argument('--overwrite', action='store_true', help='allow replacing previous prepared splits')
     args = parser.parse_args()
@@ -334,7 +334,7 @@ def main():
         try:
             import pyarrow.parquet  # noqa: F401
         except ImportError:
-            parser.error('Install Parquet support: python -m pip install -r requirements-dataset.txt')
+            parser.error('Install Parquet support: python -m pip install -r requirements/dataset.txt')
     blocked = excluded_states(args.exclude)
     files = {}
     for name in names:

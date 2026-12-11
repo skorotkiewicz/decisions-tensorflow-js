@@ -1,7 +1,7 @@
 import random
 import unittest
 
-from prepare_dataset import (convert_bitext, convert_boolq, convert_goemotions,
+from scripts.prepare_dataset import (convert_bitext, convert_boolq, convert_goemotions,
                              convert_squad, convert_sst5, stratified_sample)
 
 

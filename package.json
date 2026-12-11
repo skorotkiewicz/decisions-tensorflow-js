@@ -1,12 +1,13 @@
 {
   "name": "tensorflow-js",
-  "module": "index.ts",
+  "module": "src/index.ts",
   "type": "module",
   "private": true,
   "scripts": {
     "typecheck": "bun check",
-    "serve": "bun run ./server.ts",
-    "test:cases": "bun run ./test-cases.ts"
+    "serve": "bun run ./src/server.ts",
+    "test:cases": "bun run ./scripts/test-cases.ts",
+    "demo": "bun run ./src/index.ts"
   },
   "devDependencies": {
     "@types/bun": "latest"

@@ -26,7 +26,7 @@ export async function loadDecisionEncoder(directory: string, backend: Backend = 
   const modelUrl = pathToFileURL(resolve(directory, 'model.json'));
   const vocabUrl = pathToFileURL(resolve(directory, 'processed_vocab.json'));
   if (!(await Bun.file(modelUrl).exists()) || !(await Bun.file(vocabUrl).exists())) {
-    throw new Error(`Missing encoder files in ${directory}. Run python3 download-model.py for the base encoder.`);
+    throw new Error(`Missing encoder files in ${directory}. Run python3 scripts/download-model.py for the base encoder.`);
   }
   await initBackend(backend);
   const tokenizer = await withLocalVocab(vocabUrl, loadTokenizer);

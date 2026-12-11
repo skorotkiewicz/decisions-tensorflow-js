@@ -1,5 +1,5 @@
 const DEFAULT_URL = 'http://127.0.0.1:8001/v1/decisions';
-const file = Bun.argv[2] ?? new URL('./cases.jsonl', import.meta.url);
+const file = Bun.argv[2] ?? new URL('../data/cases.jsonl', import.meta.url);
 const endpoint = Bun.argv[3] ?? DEFAULT_URL;
 const model = Bun.env.DECISION_MODEL ?? 'laya';
 
@@ -67,7 +67,7 @@ async function runCase(row: ReturnType<typeof parseCase>) {
 
 async function main() {
   if (Bun.argv.includes('--help') || Bun.argv.includes('-h')) {
-    console.log(`Usage: bun run test:cases [cases.jsonl] [endpoint]\nDefault endpoint: ${DEFAULT_URL}`);
+    console.log(`Usage: bun run test:cases [path/to/cases.jsonl] [endpoint]\nDefault endpoint: ${DEFAULT_URL}`);
     return 0;
   }
   const lines = (await Bun.file(file).text()).split(/\r?\n/);

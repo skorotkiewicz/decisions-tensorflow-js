@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { QuestionAndAnswer } from '@tensorflow-models/qna';
-import type { makeDecisions } from './decisions.ts';
-import { createDecisionHandler } from './server.ts';
+import type { makeDecisions } from '../src/decisions.ts';
+import { createDecisionHandler } from '../src/server.ts';
 
 async function sampleResponse(response: Response) {
   const result = await response.json() as Awaited<ReturnType<typeof makeDecisions>>;

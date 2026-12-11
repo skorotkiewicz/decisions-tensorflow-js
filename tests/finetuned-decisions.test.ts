@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
-import { getCandidates } from './decision-encoder.ts';
-import { decisionResult } from './decisions.ts';
-import { answerFromLogits } from './finetuned-decisions.ts';
-import { createDecisionHandler } from './server.ts';
+import { getCandidates } from '../src/decision-encoder.ts';
+import { decisionResult } from '../src/decisions.ts';
+import { answerFromLogits } from '../src/finetuned-decisions.ts';
+import { createDecisionHandler } from '../src/server.ts';
 
 const choice = { type: 'choice', instructions: 'Pick a label', criteria: { a: 'Low', z: 'High' } } as const;
 const score = { type: 'score', instructions: 'Give a rating', criteria: ['Low', 'High'] } as const;

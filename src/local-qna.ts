@@ -38,10 +38,10 @@ export async function withLocalVocab<T>(vocabUrl: URL, load: () => Promise<T>): 
 }
 
 export async function loadLocalModel(backend: Backend = 'cpu') {
-  const modelUrl = new URL('./model/model.json', import.meta.url);
-  const vocabUrl = new URL('./model/processed_vocab.json', import.meta.url);
+  const modelUrl = new URL('../model/model.json', import.meta.url);
+  const vocabUrl = new URL('../model/processed_vocab.json', import.meta.url);
   if (!(await Bun.file(modelUrl).exists()) || !(await Bun.file(vocabUrl).exists())) {
-    throw new Error('Local QnA files are missing. Run python3 download-model.py first.');
+    throw new Error('Local QnA files are missing. Run python3 scripts/download-model.py first.');
   }
   await initBackend(backend);
   return withLocalVocab(vocabUrl, () => qna.load({ modelUrl: modelUrl.href }));
