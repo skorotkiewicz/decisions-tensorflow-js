@@ -23,7 +23,7 @@ try {
       if (!features.some(({ key }) => key === target)) throw new Error(`Expected label not found in example ${count + 1}`);
     }
     console.log(JSON.stringify({ features: features.map(row => row.features), keys: features.map(row => row.key), target }));
-    if (++count % 5 === 0) console.error(`Encoded ${count} examples`);
+    count++;
   }
 } finally {
   encoder.dispose();

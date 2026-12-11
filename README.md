@@ -144,14 +144,29 @@ not a production training set. For real training, supply a separate JSONL file
 in the same format as `data/cases.jsonl`: `state`, `type`, `instructions`, `criteria`
 where needed, and `expected` (a choice key, a zero-based score index, a boolean,
 or `null` to teach abstention). Keep `data/cases.jsonl` out of the training data.
-Use `--validation path/to/validation.jsonl` to report held-out accuracy and
-coverage; keep repeated states in the same split. `--min-margin` controls when
+Use `--validation path/to/validation.jsonl` to select the best checkpoint by
+top-choice accuracy (breaking ties by log loss). Keep repeated states in the
+same split. `--eval-every` and `--patience` control early stopping. `--min-margin` controls when
 the head abstains. Compare `selected / examples` (coverage),
 `selected_correct / selected` (accuracy on selected answers), and
 `argmax_correct / labeled` (accuracy before abstention). High abstention is
 not evidence of accuracy, and lowering the margin won't fix incorrect rankings.
-Tune only on validation, not on `data/cases.jsonl`. The trainer won't overwrite an existing export; use
-`--output path/to/new-model` for later runs.
+Use `--tune-margin` with `--validation` to select an abstention margin on that
+split. Keep `data/cases.jsonl` for the final regression check, not for tuning.
+The trainer won't overwrite an existing export; use `--output path/to/new-model`
+for later runs.
+
+Training shows `tqdm` progress for feature extraction and fitting. Features
+are cached in `.feature-cache/` so rerunning with the same model and data can
+skip encoding. Use `--no-progress` for quieter logs, or `--no-feature-cache`
+to disable caching.
+
+`--device cpu` (the default) fits the head with NumPy. `--device cuda` or
+`--device cuda:1` fits it with a compatible CUDA-enabled PyTorch build (install
+one for your GPU from [PyTorch](https://pytorch.org/get-started/locally/)).
+`--device auto` tries CUDA and falls back to CPU. **The frozen TF.js encoder
+still runs on WASM/CPU**, so feature caching saves more time than CUDA on most
+runs. Neither option requires changing the Bun server.
 
 `model-finetuned/` contains the local encoder graph, weight shards, tokenizer,
 and `decision-head.json`. Start the existing API with that bundle by setting:
@@ -204,13 +219,17 @@ Train a new bundle without overwriting the demo model:
 
 ```sh
 .venv/bin/python scripts/train-decisions.py --train dataset/train.jsonl \
-  --validation dataset/validation.jsonl --output model-finetuned-v2
+  --validation dataset/validation.jsonl --tune-margin \
+  --device auto --output model-finetuned-v3
 ```
 
-Encoding hundreds of rows on CPU can take tens of minutes. More diverse,
-task-matched examples help more than simply adding rows. Keep `data/cases.jsonl`
-for the final regression check, and add your own labeled examples for tasks
-not covered by the public sources, such as ranking deadline urgency.
+Encoding hundreds of rows on CPU can take tens of minutes on the first run.
+For better accuracy, add task-matched examples and hard negatives (similar
+inputs where a changed fact or negation flips the answer), plus genuine
+abstentions. Evaluate by question type against the original QnA engine.
+If the frozen head still ranks answers poorly, the next model change to try
+is fine-tuning a cross-encoder that scores each candidate against the state;
+GPU acceleration alone does not improve accuracy.
 
 ## Unit tests
 

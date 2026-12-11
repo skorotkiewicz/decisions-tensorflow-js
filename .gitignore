@@ -44,3 +44,6 @@ __pycache__/
 # Hugging Face downloads and generated training splits
 /.dataset-cache/
 /dataset/
+
+# Cached frozen-encoder features for training
+/.feature-cache/
