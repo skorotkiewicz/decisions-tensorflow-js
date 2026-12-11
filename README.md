@@ -26,6 +26,15 @@ redirect in that checkout:
 python3 download-model.py --base-url https://www.kaggle.com/api/v1/models/tensorflow/mobilebert/tfJs/mobilebert/1/download
 ```
 
+```sh
+tar -czf model-mobilebert.tar.gz model/
+sha256sum model-mobilebert.tar.gz > model-mobilebert.tar.gz.sha256
+```
+
+```sh
+sha256sum -c model-mobilebert.tar.gz.sha256 && tar -xzf model-mobilebert.tar.gz
+```
+
 ## Run offline with Bun
 
 After installing dependencies (`bun install`) and downloading the model once,
