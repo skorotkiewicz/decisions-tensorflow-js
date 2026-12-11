@@ -98,3 +98,39 @@ For `noul`, scores above `0.5` mean true and scores below it mean false;
 tester compares the returned zero-based index to `expected`; `null` is an
 abstention. `score` cases are skipped only when testing an older server that
 rejects the type. Mismatches and errors cause a nonzero exit status.
+
+## Train a decision model
+
+The trainer reuses the downloaded TensorFlow.js MobileBERT graph as a **frozen
+encoder**. It learns a separate ranking head on labeled examples. Training and
+serving can both run offline once the dependencies and base model are present.
+
+```sh
+python3 -m venv .venv   # if you don't already have one
+.venv/bin/python -m pip install -r requirements-training.txt
+.venv/bin/python train-decisions.py --train training-demo.jsonl
+```
+
+`training-demo.jsonl` is a small example dataset for exercising the pipeline,
+not a production training set. For real training, supply a separate JSONL file
+in the same format as `cases.jsonl`: `state`, `type`, `instructions`, `criteria`
+where needed, and `expected` (a choice key, a zero-based score index, a boolean,
+or `null` to teach abstention). Keep `cases.jsonl` out of the training data.
+Use `--validation path/to/validation.jsonl` to report held-out accuracy and
+coverage; keep repeated states in the same split. `--min-margin` controls when
+the head abstains. The trainer won't overwrite an existing export; use
+`--output path/to/new-model` for later runs.
+
+`model-finetuned/` contains the local encoder graph, weight shards, tokenizer,
+and `decision-head.json`. Start the existing API with that bundle by setting:
+
+```sh
+DECISION_MODEL_DIR=model-finetuned bun run serve
+# In another terminal:
+bun run test:cases
+```
+
+The API still serves `laya` and accepts the same payload. Without
+`DECISION_MODEL_DIR`, it uses the original QnA heuristics. The trained model
+packs the question, criteria, and state together into the encoder's 384-token
+window, truncating long inputs; its scores are not calibrated by default.
