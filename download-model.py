@@ -13,8 +13,14 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 
+# The legacy TF Hub route redirects to this Kaggle model variation.
+KAGGLE = 'https://www.kaggle.com/api/v1/models/tensorflow/mobilebert/tfJs/mobilebert/1/download'
 TFHUB = 'https://tfhub.dev/tensorflow/tfjs-model/mobilebert/1'
 DEFAULT_OUTPUT = Path(__file__).resolve().parent / 'model'
+
+
+class UnexpectedPage(ValueError):
+    pass
 
 
 def manifest_paths(path):
@@ -63,7 +69,7 @@ def transfer(url, partial, offset, timeout):
 
     with response:
         if response.headers.get_content_type() in ('text/html', 'application/xhtml+xml'):
-            raise ValueError('server returned a web page instead of a model file')
+            raise UnexpectedPage('server returned a web page instead of a model file')
         if response.headers.get('Content-Encoding', 'identity').lower() != 'identity':
             raise ValueError('server returned an encoded response; expected raw model bytes')
 
@@ -144,20 +150,28 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=DEFAULT_OUTPUT,
                         help='destination directory (default: model/ beside this script)')
-    parser.add_argument('--base-url', default=TFHUB,
-                        help='HTTP(S) directory containing the same model files (default: TF Hub)')
+    parser.add_argument('--base-url',
+                        help='use a specific HTTP(S) mirror instead of Kaggle with TF Hub fallback')
     parser.add_argument('--attempts', type=int, default=5, help='attempts per file (default: 5)')
     parser.add_argument('--timeout', type=int, default=30,
                         help='network inactivity timeout in seconds (default: 30)')
     args = parser.parse_args()
-    base = args.base_url.rstrip('/')
+    base = args.base_url.rstrip('/') if args.base_url is not None else KAGGLE
     if not base.startswith(('http://', 'https://')):
         parser.error('--base-url must start with http:// or https://')
     if args.attempts < 1 or args.timeout < 1:
         parser.error('--attempts and --timeout must be positive')
 
     def fetch(name, validate=None):
-        download(base, name, args.output, args.attempts, args.timeout, validate)
+        try:
+            download(base, name, args.output, args.attempts, args.timeout, validate)
+        except (HTTPError, UnexpectedPage) as error:
+            unavailable = isinstance(error, UnexpectedPage) or error.code in (401, 403, 404, 410)
+            if args.base_url is not None or not unavailable:
+                raise
+            print(f'  Kaggle could not serve {name} ({error}); trying the legacy TF Hub URL.',
+                  file=sys.stderr, flush=True)
+            download(TFHUB, name, args.output, args.attempts, args.timeout, validate)
 
     try:
         fetch('model.json', manifest_paths)

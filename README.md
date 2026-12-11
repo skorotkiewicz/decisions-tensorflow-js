@@ -7,7 +7,8 @@ Download the MobileBERT model used by `@tensorflow-models/qna` with Python 3
 python3 download-model.py
 ```
 
-This saves `model.json`, the weight shards listed in its manifest, and
+The downloader uses the official Kaggle model-file API directly, with the old
+TF Hub URL as a fallback. This saves `model.json`, its weight shards, and
 `processed_vocab.json` in `model/`. If a transfer fails or you stop it with
 Ctrl+C, rerun the same command. Completed files are skipped, and `.part` files
 resume from their saved byte offset when the server supports HTTP range requests.
@@ -17,6 +18,13 @@ or more attempts, use `--timeout 90 --attempts 10`.
 Use `--output DIR` to save elsewhere or `--base-url URL` to download the same
 files from an HTTP mirror. Start with a clean output directory when changing to
 an incompatible model or mirror.
+
+If an older checkout gives a TF Hub `404`, pull the updated script or bypass the
+redirect in that checkout:
+
+```sh
+python3 download-model.py --base-url https://www.kaggle.com/api/v1/models/tensorflow/mobilebert/tfJs/mobilebert/1/download
+```
 
 ## Run offline with Bun
 
