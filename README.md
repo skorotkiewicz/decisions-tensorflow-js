@@ -30,3 +30,4 @@ bun run index.ts
 No local HTTP server or internet connection is needed at runtime. The demo reads
 `model.json` and its weight shards through `file://` URLs and redirects QnA's
 hard-coded tokenizer request to `model/processed_vocab.json`.
+The CPU backend can take a while to warm up on the first load.

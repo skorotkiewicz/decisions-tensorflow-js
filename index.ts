@@ -31,6 +31,7 @@ async function loadLocalModel() {
   }
 }
 
+console.log('Loading local QnA model (CPU warm-up can take a while)…');
 const model = await loadLocalModel();
 console.log('model loaded');
 
