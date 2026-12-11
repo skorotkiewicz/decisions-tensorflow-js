@@ -37,7 +37,7 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 /model/
 
 # exported decision model and Python training environment
-/model-finetuned/
+/model-finetuned*/
 /.venv/
 __pycache__/
 

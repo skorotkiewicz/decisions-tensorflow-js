@@ -124,7 +124,8 @@ For `noul`, scores above `0.5` mean true and scores below it mean false;
 `0.5` is an abstention and does not pass either expectation. For `score`, the
 tester compares the returned zero-based index to `expected`; `null` is an
 abstention. `score` cases are skipped only when testing an older server that
-rejects the type. Mismatches and errors cause a nonzero exit status.
+rejects the type. The summary distinguishes wrong answers from unexpected
+abstentions by type. Mismatches and errors cause a nonzero exit status.
 
 ## Train a decision model
 
@@ -145,7 +146,11 @@ where needed, and `expected` (a choice key, a zero-based score index, a boolean,
 or `null` to teach abstention). Keep `data/cases.jsonl` out of the training data.
 Use `--validation path/to/validation.jsonl` to report held-out accuracy and
 coverage; keep repeated states in the same split. `--min-margin` controls when
-the head abstains. The trainer won't overwrite an existing export; use
+the head abstains. Compare `selected / examples` (coverage),
+`selected_correct / selected` (accuracy on selected answers), and
+`argmax_correct / labeled` (accuracy before abstention). High abstention is
+not evidence of accuracy, and lowering the margin won't fix incorrect rankings.
+Tune only on validation, not on `data/cases.jsonl`. The trainer won't overwrite an existing export; use
 `--output path/to/new-model` for later runs.
 
 `model-finetuned/` contains the local encoder graph, weight shards, tokenizer,

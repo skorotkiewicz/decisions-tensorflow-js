@@ -77,14 +77,34 @@ def fit(np, examples, steps, learning_rate):
 
 def evaluate(np, examples, weights, margin):
     selected = 0
-    correct = 0
+    selected_correct = 0
+    correct_abstentions = 0
+    argmax_correct = 0
+    labeled = 0
+    gaps = []
     for matrix, _, gold in examples:
         prob = probabilities(np, matrix, weights)
-        first, second = np.argsort(prob)[-2:][::-1]
-        prediction = int(first) if prob[first] - prob[second] >= margin else None
-        selected += prediction is not None
-        correct += prediction == gold
-    return {'correct': correct, 'selected': selected, 'examples': len(examples)}
+        first = int(np.argmax(prob))
+        gap = float(prob[first] - np.partition(prob, -2)[-2])
+        gaps.append(gap)
+        if gold is not None:
+            labeled += 1
+            argmax_correct += first == gold
+        if gap >= margin:
+            selected += 1
+            selected_correct += first == gold
+        else:
+            correct_abstentions += gold is None
+    return {
+        'correct': selected_correct + correct_abstentions,
+        'selected': selected,
+        'examples': len(examples),
+        'selected_correct': selected_correct,
+        'correct_abstentions': correct_abstentions,
+        'argmax_correct': argmax_correct,
+        'labeled': labeled,
+        'mean_margin': round(sum(gaps) / len(gaps), 4) if gaps else 0,
+    }
 
 
 def export(base, output, head):
@@ -150,6 +170,9 @@ def main():
     if validation:
         validation_metrics = evaluate(np, encode(validation, base, np), weights, args.min_margin)
         print(f'Held-out metrics: {validation_metrics}', flush=True)
+        if validation_metrics['labeled'] and not validation_metrics['selected']:
+            print('Warning: the model abstained on every validation example at this margin. '
+                  'Compare argmax_correct with labeled before changing the margin.', file=sys.stderr, flush=True)
     export(base, output, {
         'format': 'mobilebert-decision-head-v1',
         'weights': weights.tolist(),

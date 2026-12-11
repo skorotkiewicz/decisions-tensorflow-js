@@ -19,7 +19,7 @@ function parseCase(line: string) {
         (type === 'score' && (Number.isInteger(expected) || expected === null)))) {
     throw new Error('Expected choice/string, noul/boolean, or score/integer (null means abstain)');
   }
-  return { state: typeof state === 'string' ? state : JSON.stringify(state), type, instructions, criteria, expected };
+  return { state: typeof state === 'string' ? state : JSON.stringify(state), type, instructions, criteria, expected } as const;
 }
 
 async function runCase(row: ReturnType<typeof parseCase>) {
@@ -39,7 +39,7 @@ async function runCase(row: ReturnType<typeof parseCase>) {
   if (!response.ok) {
     const error = isRecord(body) && isRecord(body.error) ? body.error : undefined;
     if (row.type === 'score' && response.status === 400 && error?.param === 'questions.case.type') {
-      return { result: 'skip', detail: 'score is not supported by this endpoint' } as const;
+      return { result: 'skip', detail: 'score is not supported by this endpoint', abstained: false } as const;
     }
     const message = typeof error?.message === 'string' ? error.message : text.trim().slice(0, 180);
     throw new Error(`HTTP ${response.status}${message ? `: ${message}` : ''}`);
@@ -62,7 +62,7 @@ async function runCase(row: ReturnType<typeof parseCase>) {
   } else {
     throw new Error(`Invalid ${row.type} answer value`);
   }
-  return { result: value === row.expected ? 'pass' : 'fail', detail } as const;
+  return { result: value === row.expected ? 'pass' : 'fail', detail, abstained: value === null } as const;
 }
 
 async function main() {
@@ -75,16 +75,29 @@ async function main() {
   let failed = 0;
   let skipped = 0;
   let errors = 0;
+  const breakdown = {
+    choice: { passed: 0, wrong: 0, unexpectedAbstentions: 0 },
+    noul: { passed: 0, wrong: 0, unexpectedAbstentions: 0 },
+    score: { passed: 0, wrong: 0, unexpectedAbstentions: 0 },
+  };
   console.log(`Testing ${model} at ${endpoint}`);
   for (const [index, line] of lines.entries()) {
     if (!line.trim()) continue;
     const label = `line ${index + 1}`;
     try {
       const row = parseCase(line);
-      const { result, detail } = await runCase(row);
-      if (result === 'pass') passed++;
-      if (result === 'fail') failed++;
-      if (result === 'skip') skipped++;
+      const { result, detail, abstained } = await runCase(row);
+      const stats = breakdown[row.type];
+      if (result === 'pass') {
+        passed++;
+        stats.passed++;
+      } else if (result === 'fail') {
+        failed++;
+        if (abstained) stats.unexpectedAbstentions++;
+        else stats.wrong++;
+      } else {
+        skipped++;
+      }
       const comparison = result === 'skip' ? detail : `expected ${JSON.stringify(row.expected)}, got ${detail}`;
       console.log(`${result.toUpperCase()} ${label}: ${row.instructions} — ${comparison}`);
     } catch (error) {
@@ -93,6 +106,11 @@ async function main() {
     }
   }
   console.log(`\n${passed} passed, ${failed} failed, ${skipped} skipped, ${errors} errors`);
+  for (const [type, { passed, wrong, unexpectedAbstentions }] of Object.entries(breakdown)) {
+    if (passed + wrong + unexpectedAbstentions) {
+      console.log(`  ${type}: ${passed} passed, ${wrong} wrong answers, ${unexpectedAbstentions} unexpected abstentions`);
+    }
+  }
   return failed || errors || !(passed + skipped) ? 1 : 0;
 }
 
