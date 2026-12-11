@@ -1,4 +1,6 @@
-import type { Answer, QuestionAndAnswer } from '@tensorflow-models/qna';
+import type { QuestionAndAnswer } from '@tensorflow-models/qna';
+
+type Answer = Awaited<ReturnType<QuestionAndAnswer['findAnswers']>>[number];
 
 export const MODEL_ID = 'laya';
 const MAX_STATE_LENGTH = 4_000;

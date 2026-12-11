@@ -31,3 +31,47 @@ No local HTTP server or internet connection is needed at runtime. The demo reads
 `model.json` and its weight shards through `file://` URLs and redirects QnA's
 hard-coded tokenizer request to `model/processed_vocab.json`.
 The CPU backend can take a while to warm up on the first load.
+
+## Decision API
+
+With the same dependencies and model files in place, start the offline server:
+
+```sh
+bun run serve
+```
+
+The server listens on `127.0.0.1:8001` by default. To make it reachable on a
+trusted LAN, run `HOST=0.0.0.0 PORT=8001 bun run serve` and use the server's LAN
+address in the client. The server has no authentication; don't expose it to the
+public internet. Inference uses the bundled local WASM backend by default; set
+`TFJS_BACKEND=cpu` to use the slower JavaScript CPU backend instead.
+
+```sh
+curl -sS http://127.0.0.1:8001/v1/decisions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"laya","state":"The red ball is inside the blue box.","questions":{
+    "color":{"type":"choice","instructions":"What color is the ball?",
+      "criteria":{"r":"Red","b":"Blue","g":"Green"}},
+    "box":{"type":"noul","instructions":"Is the box blue?"}
+  }}' | jq
+```
+
+The response contains `model`, `answers` keyed by question ID, and `usage`.
+`GET /v1/models` lists `laya`, and errors use OpenAI's JSON error style.
+`/v1/decisions` is a custom API, not an OpenAI chat or responses endpoint.
+
+- `choice` ranks labels by matching QnA answer spans against `criteria`. It
+  returns `choice: null` if there is no clear match. Use short labels that can
+  appear in the passage rather than long scoring rubrics.
+- `noul` is a score from 0 to 1 (no to yes). Simple color questions are rewritten
+  as “What color …?”; simple “is/are …” questions can be checked against an
+  extracted property. Unsupported questions or absent evidence return `0.5`.
+  This is not a general-purpose yes/no reasoning model.
+- Scores are heuristics, not calibrated probabilities or numerically identical
+  to Laya's. `action.act_probability` is `0` for abstentions and `1` when a
+  result is selected. `input_tokens` is an estimate; `output_tokens` is `0`
+  because QnA extracts text rather than generating tokens.
+
+Requests accept up to eight questions and a 4,000-character `state`. The server
+handles one inference at a time; a request arriving while it is busy gets a
+retryable `429`.
