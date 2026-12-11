@@ -18,8 +18,15 @@ Use `--output DIR` to save elsewhere or `--base-url URL` to download the same
 files from an HTTP mirror. Start with a clean output directory when changing to
 an incompatible model or mirror.
 
-The downloader does not change the demo's `qna.load()` calls. For local use,
-serve the files over HTTP and pass the local manifest URL as `modelUrl`.
-Version 1.0.2 of the QnA package still fetches its tokenizer vocabulary from a
-hard-coded URL, so fully offline inference also needs that request routed to
-`model/processed_vocab.json`.
+## Run offline with Bun
+
+After installing dependencies (`bun install`) and downloading the model once,
+run the TypeScript demo:
+
+```sh
+bun run index.ts
+```
+
+No local HTTP server or internet connection is needed at runtime. The demo reads
+`model.json` and its weight shards through `file://` URLs and redirects QnA's
+hard-coded tokenizer request to `model/processed_vocab.json`.
