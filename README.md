@@ -75,3 +75,20 @@ The response contains `model`, `answers` keyed by question ID, and `usage`.
 Requests accept up to eight questions and a 4,000-character `state`. The server
 handles one inference at a time; a request arriving while it is busy gets a
 retryable `429`.
+
+### Test the API with `cases.jsonl`
+
+With the server running, use a second terminal:
+
+```sh
+bun run test:cases
+# Optional overrides:
+bun run test:cases cases.jsonl http://127.0.0.1:8001/v1/decisions
+```
+
+The tester sends one request per line and compares the answer to `expected`.
+It converts object states to JSON text because the API expects a string.
+For `noul`, scores above `0.5` mean true and scores below it mean false;
+`0.5` is an abstention and does not pass either expectation. A `score` case is
+reported as skipped if the server rejects that question type. Mismatches and
+errors are reported separately and cause a nonzero exit status.

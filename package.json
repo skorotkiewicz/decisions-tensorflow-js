@@ -5,7 +5,8 @@
   "private": true,
   "scripts": {
     "typecheck": "bun check",
-    "serve": "bun run ./server.ts"
+    "serve": "bun run ./server.ts",
+    "test:cases": "bun run ./test-cases.ts"
   },
   "devDependencies": {
     "@types/bun": "latest"
