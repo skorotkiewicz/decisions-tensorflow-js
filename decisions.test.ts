@@ -126,6 +126,7 @@ test('score can map clear English cues to a known rubric, but abstains on mixed 
     ['An awful movie.', sentiment, 0],
     ['The ending was awful but the cast was wonderful.', sentiment, null],
     ['The food was not good.', sentiment, null],
+    ['The food was very good.', ['Very bad', 'Bad', 'Average', 'Good', 'Very good'], 4],
     ['The report is due tomorrow.', ['No deadline', 'Distant deadline', 'Imminent deadline'], 2],
     ['An excellent movie.', ['Wood', 'Metal'], null],
   ] as const) {

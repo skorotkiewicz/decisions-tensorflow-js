@@ -2,11 +2,11 @@
 // A rubric must match one scale in full; arbitrary criteria still use QnA spans.
 const scales = [
   [
-    { level: -2, labels: 'very bad|very negative|terrible|awful', cues: /awful|terrible|horrible|hated|worst|one star/u },
+    { level: -2, labels: 'very bad|very negative|terrible|awful', cues: /very bad|awful|terrible|horrible|hated|worst|one star/u },
     { level: -1, labels: 'bad|negative|poor', cues: /bad|disappoint(?:ing|ed)|unpleasant|disliked|two stars/u },
     { level: 0, labels: 'neutral|average|mixed|okay', cues: /average|okay|three stars|nothing special/u },
     { level: 1, labels: 'good|positive', cues: /good|enjoyed|pleasant|liked|four stars/u },
-    { level: 2, labels: 'excellent|very good|very positive|wonderful', cues: /excellent|wonderful|fantastic|loved|five stars|outstanding/u },
+    { level: 2, labels: 'excellent|very good|very positive|wonderful', cues: /very good|excellent|wonderful|fantastic|loved|five stars|outstanding/u },
   ],
   [
     { level: 0, labels: 'calm|not angry|not frustrated', cues: /calm|not upset|not angry|not frustrated/u },
@@ -29,8 +29,7 @@ export function scoreFromCues(labels: string[], state: string): number | undefin
       const pattern = new RegExp(`\\b(?:${cues.source})\\b`, 'gu');
       return [...state.matchAll(pattern)].some(match => {
         const prefix = state.slice(Math.max(0, match.index - 24), match.index);
-        return !/\b(?:not|never)(?: (?:very|really|particularly|a|the))? $/u.test(prefix) &&
-          !(match[0] === 'good' && /\bvery $/u.test(prefix));
+        return !/\b(?:not|never)(?: (?:very|really|particularly|a|the))? $/u.test(prefix);
       });
     }).map(({ level }) => level);
     if (!hits.length || (hits.some(level => level < 0) && hits.some(level => level > 0))) return;
