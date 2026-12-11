@@ -1,5 +1,6 @@
 import type { QuestionAndAnswer } from '@tensorflow-models/qna';
-import { DecisionError, MODEL_ID, makeDecisions, parseDecisionRequest } from './decisions.ts';
+import { DecisionError, MODEL_ID, makeDecisions, parseDecisionRequest, type DecisionRequest, type decisionResult } from './decisions.ts';
+import { loadFinetunedDecisionModel } from './finetuned-decisions.ts';
 import { loadLocalModel } from './local-qna.ts';
 
 const modelInfo = { id: MODEL_ID, object: 'model', created: 0, owned_by: 'local' };
@@ -12,7 +13,10 @@ function apiError(message: string, status: number, code: string, param: string |
   });
 }
 
-export function createDecisionHandler(qna: QuestionAndAnswer) {
+type DecisionEngine = (request: DecisionRequest) => ReturnType<typeof decisionResult> | Promise<ReturnType<typeof decisionResult>>;
+
+export function createDecisionHandler(model: QuestionAndAnswer | DecisionEngine) {
+  const decide: DecisionEngine = typeof model === 'function' ? model : input => makeDecisions(model, input);
   let busy = false;
   return async (request: Request): Promise<Response> => {
     const { pathname } = new URL(request.url);
@@ -41,7 +45,7 @@ export function createDecisionHandler(qna: QuestionAndAnswer) {
       if (busy) return apiError('The local model is busy. Retry shortly.', 429, 'model_busy');
       busy = true;
       try {
-        return Response.json(await makeDecisions(qna, input));
+        return Response.json(await decide(input));
       } finally {
         busy = false;
       }
@@ -59,14 +63,15 @@ if (import.meta.main) {
   const backend = Bun.env.TFJS_BACKEND ?? 'wasm';
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be between 1 and 65535.');
   if (backend !== 'wasm' && backend !== 'cpu') throw new Error('TFJS_BACKEND must be wasm or cpu.');
-  console.log(`Loading local QnA model (${backend})…`);
-  const qna = await loadLocalModel(backend);
+  const directory = Bun.env.DECISION_MODEL_DIR;
+  console.log(directory ? `Loading trained decision model from ${directory} (${backend})…` : `Loading local QnA model (${backend})…`);
+  const model = directory ? await loadFinetunedDecisionModel(directory, backend) : await loadLocalModel(backend);
   const server = Bun.serve({
     hostname,
     port,
     idleTimeout: 0, // A CPU inference can outlast Bun's default idle timeout.
     maxRequestBodySize: 64 * 1024,
-    fetch: createDecisionHandler(qna),
+    fetch: createDecisionHandler(model),
   });
   console.log(`Decision API listening at ${server.url}`);
 }

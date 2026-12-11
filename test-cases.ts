@@ -14,10 +14,10 @@ function parseCase(line: string) {
       typeof instructions !== 'string' || !instructions.trim()) {
     throw new Error('Expected state and non-empty instructions');
   }
-  if (!((type === 'choice' && typeof expected === 'string') ||
-        (type === 'noul' && typeof expected === 'boolean') ||
+  if (!((type === 'choice' && (typeof expected === 'string' || expected === null)) ||
+        (type === 'noul' && (typeof expected === 'boolean' || expected === null)) ||
         (type === 'score' && (Number.isInteger(expected) || expected === null)))) {
-    throw new Error('Expected choice/string, noul/boolean, or score/integer or null');
+    throw new Error('Expected choice/string, noul/boolean, or score/integer (null means abstain)');
   }
   return { state: typeof state === 'string' ? state : JSON.stringify(state), type, instructions, criteria, expected };
 }
