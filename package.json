@@ -4,7 +4,8 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "typecheck": "bun check"
+    "typecheck": "bun check",
+    "serve": "bun run ./server.ts"
   },
   "devDependencies": {
     "@types/bun": "latest"
@@ -14,6 +15,8 @@
   },
   "dependencies": {
     "@tensorflow-models/qna": "^1.0.2",
-    "@tensorflow/tfjs-backend-cpu": "^4"
+    "@tensorflow/tfjs-backend-cpu": "^4",
+    "@tensorflow/tfjs-backend-wasm": "4.22.0",
+    "@tensorflow/tfjs-core": "4.22.0"
   }
 }
