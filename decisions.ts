@@ -12,8 +12,8 @@ const MAX_CHOICES = 20;
 type ChoiceQuestion = { type: 'choice'; instructions: string; criteria: Record<string, string> };
 type NoulQuestion = { type: 'noul'; instructions: string };
 type ScoreQuestion = { type: 'score'; instructions: string; criteria: string[] };
-type Question = ChoiceQuestion | NoulQuestion | ScoreQuestion;
-type DecisionRequest = { state: string; questions: Record<string, Question> };
+export type Question = ChoiceQuestion | NoulQuestion | ScoreQuestion;
+export type DecisionRequest = { state: string; questions: Record<string, Question> };
 
 export class DecisionError extends Error {
   constructor(message: string, public param: string, public status = 400, public code = 'invalid_value') {
@@ -241,11 +241,17 @@ export async function makeDecisions(qna: QuestionAndAnswer, request: DecisionReq
         ? scoreAnswer(request.state, spans, question.criteria)
         : noulAnswer(request.state, spans, probe!)] as const);
   }
+  return decisionResult(request, Object.fromEntries(answers));
+}
+
+export type DecisionAnswer = ReturnType<typeof choiceAnswer | typeof scoreAnswer | typeof noulAnswer>;
+
+export function decisionResult(request: DecisionRequest, answers: Record<string, DecisionAnswer>) {
   const estimate = JSON.stringify({ state: request.state, questions: request.questions })
     .match(/[\p{L}\p{M}\p{N}]+|[^\s]/gu)?.length ?? 0;
   return {
     model: MODEL_ID,
-    answers: Object.fromEntries(answers),
+    answers,
     usage: { input_tokens: estimate, output_tokens: 0 },
   };
 }

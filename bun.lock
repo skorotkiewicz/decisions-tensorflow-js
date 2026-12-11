@@ -8,6 +8,7 @@
         "@tensorflow-models/qna": "^1.0.2",
         "@tensorflow/tfjs-backend-cpu": "^4",
         "@tensorflow/tfjs-backend-wasm": "4.22.0",
+        "@tensorflow/tfjs-converter": "4.22.0",
         "@tensorflow/tfjs-core": "4.22.0",
       },
       "devDependencies": {
