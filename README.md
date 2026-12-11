@@ -1,0 +1,25 @@
+# TensorFlow.js QnA
+
+Download the MobileBERT model used by `@tensorflow-models/qna` with Python 3
+(no extra Python packages required):
+
+```sh
+python3 download-model.py
+```
+
+This saves `model.json`, the weight shards listed in its manifest, and
+`processed_vocab.json` in `model/`. If a transfer fails or you stop it with
+Ctrl+C, rerun the same command. Completed files are skipped, and `.part` files
+resume from their saved byte offset when the server supports HTTP range requests.
+A slow connection is fine as long as data keeps arriving; to allow longer pauses
+or more attempts, use `--timeout 90 --attempts 10`.
+
+Use `--output DIR` to save elsewhere or `--base-url URL` to download the same
+files from an HTTP mirror. Start with a clean output directory when changing to
+an incompatible model or mirror.
+
+The downloader does not change the demo's `qna.load()` calls. For local use,
+serve the files over HTTP and pass the local manifest URL as `modelUrl`.
+Version 1.0.2 of the QnA package still fetches its tokenizer vocabulary from a
+hard-coded URL, so fully offline inference also needs that request routed to
+`model/processed_vocab.json`.
