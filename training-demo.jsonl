@@ -1,0 +1,22 @@
+{"state":"The wooden spoon is beside the stove. A metal fork is on the plate.","type":"choice","instructions":"Where is the spoon?","criteria":{"a":"On the plate","b":"Beside the stove","c":"Inside the drawer"},"expected":"b"}
+{"state":"The repair desk helps customers recover locked accounts. The shop sells accessories.","type":"choice","instructions":"Which service should a customer with a locked account use?","criteria":{"desk":"Repair desk","shop":"Accessory shop","other":"Delivery service"},"expected":"desk"}
+{"state":"A viola has four strings. The harp has forty-seven.","type":"choice","instructions":"How many strings does the viola have?","criteria":{"two":"Two","four":"Four","eight":"Eight"},"expected":"four"}
+{"state":"Our seminar begins at 14:30; registration starts at noon.","type":"choice","instructions":"When does the seminar begin?","criteria":{"first":"Noon","second":"14:30","third":"Evening"},"expected":"second"}
+{"state":"I paid twice for the same subscription and need the extra charge reversed.","type":"choice","instructions":"Who should handle the problem?","criteria":{"accounts":"Billing and payments","support":"Hardware support","sales":"Product sales"},"expected":"accounts"}
+{"state":"The laptop will not start after a firmware update.","type":"choice","instructions":"Which team is appropriate?","criteria":{"accounts":"Billing and payments","support":"Technical support","sales":"Product sales"},"expected":"support"}
+{"state":"The note only says that two visitors arrived.","type":"choice","instructions":"What is the first visitor's surname?","criteria":{"a":"Chen","b":"Patel","c":"Garcia"},"expected":null}
+{"state":"The museum allowed dogs in the courtyard.","type":"noul","instructions":"Are dogs allowed in the courtyard?","expected":true}
+{"state":"Bicycles are prohibited inside the gallery.","type":"noul","instructions":"Are bicycles allowed inside the gallery?","expected":false}
+{"state":"The inspection detected a leak under the sink.","type":"noul","instructions":"Is there a leak under the sink?","expected":true}
+{"state":"The electrician checked the basement and found no water.","type":"noul","instructions":"Is the basement flooded?","expected":false}
+{"state":"Please transfer the reservation to my sister.","type":"noul","instructions":"Does the writer ask to change the reservation holder?","expected":true}
+{"state":"Keep this booking in my name; I am not transferring it.","type":"noul","instructions":"Does the writer ask to change the reservation holder?","expected":false}
+{"state":"The fabric sample is yellow rather than white.","type":"noul","instructions":"Is the fabric yellow?","expected":true}
+{"state":"The factory log records delivery on Wednesday without saying what was delivered.","type":"noul","instructions":"Were replacement tires delivered?","expected":null}
+{"state":"The narrator was excellent and I loved the soundtrack.","type":"score","instructions":"Rate the viewer's opinion.","criteria":["Negative","Neutral","Positive"],"expected":2}
+{"state":"The instructions were confusing and the final design looked terrible.","type":"score","instructions":"Rate the user's opinion.","criteria":["Negative","Neutral","Positive"],"expected":0}
+{"state":"The trip was okay, neither particularly memorable nor unpleasant.","type":"score","instructions":"Rate the travel review.","criteria":["Negative","Neutral","Positive"],"expected":1}
+{"state":"We need the quote before closing today. Please send it right away.","type":"score","instructions":"How soon is the deadline?","criteria":["No deadline","Distant deadline","Imminent deadline"],"expected":2}
+{"state":"There is no rush; send the summary whenever you can.","type":"score","instructions":"How soon is the deadline?","criteria":["No deadline","Distant deadline","Imminent deadline"],"expected":0}
+{"state":"The gardener sounds irritated about the repeated delivery mistakes.","type":"score","instructions":"How angry is the gardener?","criteria":["Calm","Mildly annoyed","Extremely angry"],"expected":1}
+{"state":"The form contains a product serial number and nothing else.","type":"score","instructions":"Rate the customer's satisfaction.","criteria":["Unsatisfied","Neutral","Satisfied"],"expected":null}

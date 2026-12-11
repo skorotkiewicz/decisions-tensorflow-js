@@ -35,3 +35,8 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # downloaded QnA model
 /model/
+
+# exported decision model and Python training environment
+/model-finetuned/
+/.venv/
+__pycache__/
